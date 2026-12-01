@@ -1,908 +1,1376 @@
-‎<!DOCTYPE html>
-‎<html lang="fr">
-‎<head>
-‎  <meta charset="UTF-8">
-‎  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
-‎  <title>WiddleCT - Make USDT</title>
-‎  
-‎  <!-- Favicon (remplace par ton vrai favicon si tu en as un) -->
-‎  <link rel="icon" href="logo.svg">
-‎
-‎  <style>
-‎    * { margin: 0; padding: 0; box-sizing: border-box; }
-‎
-‎    html, body {
-‎      height: 100%;
-‎      overflow: hidden;
-‎    }
-‎
-‎    body {
-‎      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-‎      background: #070b14;
-‎      color: #ffffff;
-‎      display: flex;
-‎      justify-content: center;
-‎    }
-‎
-‎    /* ========== LOADING SCREEN ========== */
-‎    #loading-screen {
-‎      position: fixed;
-‎      inset: 0;
-‎      background: #0b1220;
-‎      z-index: 9999;
-‎      display: flex;
-‎      flex-direction: column;
-‎      align-items: center;
-‎      justify-content: center;
-‎      transition: opacity 0.5s ease, visibility 0.5s ease;
-‎    }
-‎
-‎    #loading-screen.hidden {
-‎      opacity: 0;
-‎      visibility: hidden;
-‎      pointer-events: none;
-‎    }
-‎
-‎    .loader-logo {
-‎      width: 72px;
-‎      height: 72px;
-‎      background: url("logo.svg") center/cover no-repeat;
-‎      border-radius: 18px;
-‎      margin-bottom: 28px;
-‎      animation: pulse 1.6s ease-in-out infinite;
-‎    }
-‎
-‎    .loader-spinner {
-‎      width: 36px;
-‎      height: 36px;
-‎      border: 3px solid rgba(0, 212, 161, 0.2);
-‎      border-top-color: #00d4a1;
-‎      border-radius: 50%;
-‎      animation: spin 0.8s linear infinite;
-‎    }
-‎
-‎    .loader-text {
-‎      margin-top: 18px;
-‎      font-size: 14px;
-‎      color: #64748b;
-‎      letter-spacing: 0.5px;
-‎    }
-‎
-‎    @keyframes spin {
-‎      to { transform: rotate(360deg); }
-‎    }
-‎
-‎    @keyframes pulse {
-‎      0%, 100% { transform: scale(1); }
-‎      50% { transform: scale(1.06); }
-‎    }
-‎
-‎    /* ========== PHONE CONTAINER ========== */
-‎    .phone {
-‎      width: 100%;
-‎      max-width: 400px;
-‎      height: 100dvh;               /* important pour Chrome mobile */
-‎      background: #0b1220;
-‎      position: relative;
-‎      overflow: hidden;
-‎      display: flex;
-‎      flex-direction: column;
-‎    }
-‎
-‎    .pages {
-‎      display: flex;
-‎      width: 200%;
-‎      flex: 1;
-‎      height: calc(100% - 70px);   /* laisse de la place à la bottom-bar */
-‎      transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-‎    }
-‎
-‎    .pages.show-history {
-‎      transform: translateX(-50%);
-‎    }
-‎
-‎    .page {
-‎      width: 50%;
-‎      height: 100%;
-‎      overflow-y: auto;
-‎      position: relative;
-‎      -webkit-overflow-scrolling: touch;
-‎    }
-‎
-‎    .deposit-page {
-‎      padding-bottom: 20px;
-‎    }
-‎
-‎    /* Header */
-‎    .header {
-‎      display: flex;
-‎      justify-content: space-between;
-‎      align-items: center;
-‎      padding: 18px 20px 12px;
-‎      position: sticky;
-‎      top: 0;
-‎      background: #0b1220;
-‎      z-index: 50;
-‎    }
-‎
-‎    .logo {
-‎      display: flex;
-‎      align-items: center;
-‎      gap: 8px;
-‎      font-size: 19px;
-‎      font-weight: 700;
-‎    }
-‎
-‎    .logo-icon {
-‎      width: 26px;
-‎      height: 26px;
-‎      background: url("logo.svg");
-‎    }
-‎
-‎    .menu-btn {
-‎      font-size: 22px;
-‎      color: #fff;
-‎      background: none;
-‎      border: none;
-‎      cursor: pointer;
-‎      padding: 4px 8px;
-‎    }
-‎
-‎    /* Side Panel */
-‎    .panel-overlay {
-‎      position: absolute;
-‎      inset: 0;
-‎      background: rgba(0,0,0,0.5);
-‎      z-index: 180;
-‎      opacity: 0;
-‎      pointer-events: none;
-‎      transition: opacity 0.3s ease;
-‎    }
-‎    .panel-overlay.show {
-‎      opacity: 1;
-‎      pointer-events: auto;
-‎    }
-‎
-‎    .side-panel {
-‎      position: absolute;
-‎      top: 0;
-‎      right: 0;
-‎      width: 50%;
-‎      height: 100%;
-‎      background: #0f172a;
-‎      z-index: 200;
-‎      transform: translateX(100%);
-‎      transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
-‎      box-shadow: -10px 0 30px rgba(0,0,0,0.55);
-‎      display: flex;
-‎      flex-direction: column;
-‎      padding: 28px 18px;
-‎    }
-‎    .side-panel.open { transform: translateX(0); }
-‎
-‎    .side-panel-header {
-‎      display: flex;
-‎      justify-content: space-between;
-‎      align-items: center;
-‎      margin-bottom: 50px;
-‎    }
-‎    .side-panel-title {
-‎      font-size: 17px;
-‎      font-weight: 700;
-‎      color: #00d4a1;
-‎    }
-‎    .close-panel {
-‎      background: none;
-‎      border: none;
-‎      color: #fff;
-‎      font-size: 28px;
-‎      cursor: pointer;
-‎      line-height: 1;
-‎    }
-‎
-‎    .contact-info {
-‎      text-align: center;
-‎      margin-top: 40px;
-‎    }
-‎    .contact-info h3 {
-‎      font-size: 20px;
-‎      font-weight: 700;
-‎      letter-spacing: 1px;
-‎      margin-bottom: 14px;
-‎    }
-‎    .contact-info p {
-‎      font-size: 14px;
-‎      color: #94a3b8;
-‎      word-break: break-all;
-‎    }
-‎
-‎    /* Wallet Modal */
-‎    .wallet-modal {
-‎      position: absolute;
-‎      inset: 0;
-‎      background: rgba(0,0,0,0.6);
-‎      z-index: 300;
-‎      display: flex;
-‎      align-items: center;
-‎      justify-content: center;
-‎      opacity: 0;
-‎      pointer-events: none;
-‎      transition: opacity 0.3s ease;
-‎    }
-‎    .wallet-modal.show {
-‎      opacity: 1;
-‎      pointer-events: auto;
-‎    }
-‎
-‎    .wallet-box {
-‎      background: #111827;
-‎      border-radius: 16px;
-‎      padding: 24px 20px;
-‎      width: 90%;
-‎      max-width: 340px;
-‎      border: 1px solid #1e2a3f;
-‎    }
-‎    .wallet-box h3 {
-‎      font-size: 17px;
-‎      margin-bottom: 14px;
-‎      text-align: center;
-‎    }
-‎    .wallet-box input {
-‎      width: 100%;
-‎      background: #0b1220;
-‎      border: 1px solid #1e2a3f;
-‎      border-radius: 10px;
-‎      padding: 12px 14px;
-‎      color: #fff;
-‎      font-size: 14px;
-‎      margin-bottom: 16px;
-‎      outline: none;
-‎    }
-‎    .wallet-box input:focus { border-color: #00d4a1; }
-‎
-‎    .wallet-actions { display: flex; gap: 10px; }
-‎    .wallet-actions button {
-‎      flex: 1;
-‎      padding: 12px;
-‎      border-radius: 10px;
-‎      border: none;
-‎      font-weight: 600;
-‎      font-size: 14px;
-‎      cursor: pointer;
-‎    }
-‎    .btn-save { background: #00d4a1; color: #000; }
-‎    .btn-cancel { background: #1e2a3f; color: #fff; }
-‎
-‎    .current-wallet {
-‎      font-size: 12px;
-‎      color: #64748b;
-‎      text-align: center;
-‎      margin-top: 12px;
-‎      word-break: break-all;
-‎    }
-‎
-‎    /* Content */
-‎    .content { padding: 0 18px 20px; }
-‎
-‎    .secure-badge {
-‎      display: inline-flex;
-‎      align-items: center;
-‎      gap: 6px;
-‎      background: rgba(0, 212, 161, 0.12);
-‎      color: #00d4a1;
-‎      font-size: 12px;
-‎      font-weight: 500;
-‎      padding: 5px 12px;
-‎      border-radius: 20px;
-‎      margin-bottom: 16px;
-‎    }
-‎
-‎    .part-a { text-align: center; margin-bottom: 20px; line-height: 1.3; }
-‎    .part-a .main-offer { font-size: 25px; font-weight: 800; color: #ffffff; }
-‎    .part-a .highlight, #CT { color: #00d4a1; }
-‎    #CT { font-weight: bold}
-‎
-‎    .animations-wrapper {
-‎      position: relative;
-‎      width: 100%;
-‎      margin-bottom: 8px;
-‎      overflow: hidden;
-‎    }
-‎    .animations-track {
-‎      display: flex;
-‎      width: 300%;
-‎      transition: transform 0.38s cubic-bezier(0.4, 0, 0.2, 1);
-‎    }
-‎    .animation-section {
-‎      width: 33.333%;
-‎      height: 380px;
-‎      position: relative;
-‎      overflow: hidden;
-‎      background: #000;
-‎      flex-shrink: 0;
-‎      border-radius: 16px;
-‎    }
-‎
-‎    /* BOX 1 */
-‎    .anim-bg {
-‎      position: absolute; inset: 0;
-‎      background: url('background.jpg') center/cover no-repeat;
-‎      transform-origin: center center;
-‎      will-change: transform; z-index: 1;
-‎    }
-‎    .anim-scene { position: relative; width: 100%; height: 100%; z-index: 2; }
-‎    .anim-man {
-‎      position: absolute; left: -120px; bottom: 0; width: 300px;
-‎      z-index: 3; will-change: transform;
-‎    }
-‎    .anim-man img { width: 100%; height: auto; display: block; }
-‎    .anim-coins {
-‎      position: absolute; right: -30%; top: 0%; width: 320px;
-‎      z-index: 4; will-change: transform; transform-origin: center center;
-‎    }
-‎    .anim-coins img {
-‎      width: 100%; height: auto; display: block;
-‎      filter: drop-shadow(0 6px 12px rgba(0,0,0,0.30));
-‎    }
-‎    .part-b-text {
-‎      position: absolute; bottom: 0; left: 0; right: 0;
-‎      padding: 16px 14px 14px;
-‎      background: linear-gradient(to top, rgba(0,0,0,0.85) 20%, transparent);
-‎      z-index: 5; font-size: 13px; line-height: 1.5; color: #d0d8e4;
-‎    }
-‎
-‎    /* BOX 2 */
-‎    .servers-bg {
-‎      position: absolute; inset: 0;
-‎      background: url('serveursbg.jpg') center / cover no-repeat;
-‎      transform-origin: center center; will-change: transform; z-index: 1;
-‎    }
-‎    .arrows {
-‎      position: absolute; top: 50%; left: 50%; width: 72%;
-‎      transform: translate(-50%, -50%) scale(0.72);
-‎      z-index: 2; will-change: transform;
-‎      filter: drop-shadow(0 8px 20px rgba(0,0,0,0.5));
-‎    }
-‎    .arrows img { width: 100%; height: auto; display: block; }
-‎    .cryptos-img {
-‎      position: absolute; top: 50%; left: 7%; width: 50%;
-‎      transform: translate(-50%, -50%) scale(0.72);
-‎      z-index: 3; will-change: transform;
-‎      filter: drop-shadow(0 8px 20px rgba(0,0,0,0.5));
-‎    }
-‎    .cryptos-img img { width: 100%; height: auto; display: block; }
-‎    .usdt-coin {
-‎      position: absolute; top: 50%; right: 10%; width: 72%;
-‎      transform: translate(-50%, -50%) scale(0.72);
-‎      z-index: 3; will-change: transform;
-‎      filter: drop-shadow(0 8px 20px rgba(0,0,0,0.5));
-‎    }
-‎    .usdt-coin img {
-‎      width: 100%; height: auto; display: block;
-‎      filter: drop-shadow(0 6px 12px rgba(0,0,0,0.4));
-‎    }
-‎
-‎    /* BOX 3 */
-‎    .coins-grow-bg {
-‎      position: absolute; inset: 0; background: #0a0f1a; z-index: 1;
-‎    }
-‎    .coins-grow-img {
-‎      position: absolute; top: 50%; left: 50%; width: 85%;
-‎      transform: translate(-50%, -50%) scale(0.75);
-‎      z-index: 3; will-change: transform;
-‎      filter: drop-shadow(0 10px 25px rgba(0,0,0,0.5));
-‎    }
-‎    .coins-grow-img img { width: 100%; height: auto; display: block; }
-‎
-‎    .boxes-dots {
-‎      display: flex; justify-content: center; gap: 9px;
-‎      margin-bottom: 18px; margin-top: 12px;
-‎    }
-‎    .dot {
-‎      width: 7px; height: 7px; border-radius: 50%;
-‎      background: rgba(255,255,255,0.3);
-‎      transition: all 0.3s ease; cursor: pointer;
-‎    }
-‎    .dot.active { background: #00d4a1; transform: scale(1.35); }
-‎
-‎    .part-c {
-‎      background: rgba(0,212,161,0.09);
-‎      border: 1px solid rgba(0,212,161,0.28);
-‎      border-radius: 12px; padding: 12px 14px; margin-bottom: 20px;
-‎      font-size: 13.5px; line-height: 1.5; color: #00d4a1;
-‎      font-weight: 500; display: flex; align-items: flex-start; gap: 8px;
-‎    }
-‎    .part-c .icon { font-size: 16px; flex-shrink: 0; }
-‎
-‎    .warning-box {
-‎      background: rgba(0,180,216,0.08);
-‎      border: 1px solid rgba(0,180,216,0.25);
-‎      border-radius: 12px; padding: 13px; display: flex; gap: 10px;
-‎      margin-bottom: 20px; font-size: 13px; color: #a0c4e8; line-height: 1.45;
-‎    }
-‎    .warning-box strong { color: #00d4a1; }
-‎
-‎    .address-card {
-‎      background: #111827; border-radius: 16px; padding: 18px;
-‎      margin-bottom: 18px; border: 1px solid #1e2a3f;
-‎    }
-‎    .address-card h3 {
-‎      text-align: center; font-size: 15px; font-weight: 600;
-‎      margin-bottom: 16px; color: #e2e8f0;
-‎    }
-‎
-‎    .qr-container {
-‎      position: relative; display: flex; justify-content: center;
-‎      align-items: center; margin-bottom: 16px;
-‎      width: 240px; height: 240px; margin-left: auto; margin-right: auto;
-‎    }
-‎    #coinCanvas {
-‎      position: absolute; top: 0; left: 0;
-‎      width: 240px; height: 240px; z-index: 1; pointer-events: none;
-‎    }
-‎    .qr-code {
-‎      position: relative; z-index: 2; width: 170px; height: 170px;
-‎      background: #fff; border-radius: 12px; padding: 9px;
-‎      display: flex; align-items: center; justify-content: center;
-‎      overflow: hidden;
-‎    }
-‎    .qr-code img { width: 112%; height: 112%; object-fit: contain; }
-‎
-‎    .address-row {
-‎      display: flex; align-items: center; justify-content: space-between;
-‎      background: #0b1220; border-radius: 10px; padding: 11px 13px;
-‎      margin-bottom: 12px; gap: 10px;
-‎    }
-‎    .address-row span {
-‎      font-family: monospace; font-size: 12.5px;
-‎      word-break: break-all; color: #e2e8f0; flex: 1;
-‎    }
-‎    .copy-btn {
-‎      background: #00d4a1; color: #000; border: none;
-‎      border-radius: 8px; padding: 7px 12px; font-size: 12px;
-‎      font-weight: 700; cursor: pointer; white-space: nowrap;
-‎    }
-‎
-‎    .scan-text { text-align: center; color: #00d4a1; font-size: 13px; font-weight: 500; margin-bottom: 10px; }
-‎    .network-row { display: flex; align-items: center; justify-content: center; gap: 7px; font-size: 13px; color: #8b9bb8; }
-‎
-‎    .confirm-btn {
-‎      width: 100%; background: linear-gradient(135deg, #00d4a1, #00b894);
-‎      color: #000; border: none; border-radius: 12px; padding: 15px;
-‎      font-size: 16px; font-weight: 700; cursor: pointer;
-‎      margin: 6px 0 12px; box-shadow: 0 4px 15px rgba(0,212,161,0.25);
-‎    }
-‎    .confirm-btn:disabled { opacity: 0.85; cursor: default; }
-‎
-‎    .confirm-message {
-‎      max-height: 0; opacity: 0; overflow: hidden;
-‎      font-size: 12.5px; color: #7a8ba3; text-align: center;
-‎      line-height: 1.5; padding: 0 8px;
-‎      background: rgba(255,255,255,0.03); border-radius: 10px;
-‎      transition: all 0.45s ease;
-‎    }
-‎    .confirm-message.show {
-‎      max-height: 100px; opacity: 1; padding: 12px 8px; margin-bottom: 14px;
-‎    }
-‎
-‎    .info-card {
-‎      background: #111827; border-radius: 16px; padding: 16px;
-‎      margin-bottom: 14px; border: 1px solid #1e2a3f;
-‎    }
-‎    .info-card h4 {
-‎      display: flex; align-items: center; gap: 8px;
-‎      font-size: 14px; margin-bottom: 12px; color: #e2e8f0;
-‎    }
-‎    .info-row {
-‎      display: flex; justify-content: space-between;
-‎      font-size: 13px; padding: 7px 0; border-bottom: 1px solid #1a2438;
-‎    }
-‎    .info-row:last-of-type { border-bottom: none; }
-‎    .info-row span:last-child { color: #00d4a1; font-weight: 500; }
-‎    .note { font-size: 12px; color: #6b7a99; margin-top: 10px; line-height: 1.4; }
-‎
-‎    .security-box {
-‎      background: rgba(0,212,161,0.07);
-‎      border: 1px solid rgba(0,212,161,0.2);
-‎      border-radius: 12px; padding: 13px; display: flex; gap: 10px;
-‎      font-size: 13px; color: #a7f3d0; line-height: 1.4;
-‎    }
-‎    .footer-text { text-align: center; font-size: 11px; color: #4b5a75; margin-top: 18px; padding: 0 10px 8px; }
-‎    .copyright { text-align: center; font-size: 12px; color: #4b5a75; padding: 14px 0 18px; border-top: 1px solid #1a2438; }
-‎
-‎    /* HISTORY */
-‎    .history-page {
-‎      background: #0b1220;
-‎      display: flex; flex-direction: column;
-‎    }
-‎    .history-header {
-‎      display: flex; align-items: center; justify-content: space-between;
-‎      padding: 20px; border-bottom: 1px solid #1e2a3f;
-‎    }
-‎    .history-title { font-size: 21px; font-weight: 700; }
-‎
-‎    .wallet-btn {
-‎      display: flex; align-items: center; gap: 6px;
-‎      background: rgba(0,212,161,0.12);
-‎      border: 1px solid rgba(0,212,161,0.3);
-‎      color: #00d4a1; font-size: 13px; font-weight: 600;
-‎      padding: 8px 14px; border-radius: 10px; cursor: pointer;
-‎    }
-‎    .wallet-btn svg {
-‎      width: 18px; height: 18px;
-‎      stroke: #00d4a1; fill: none; stroke-width: 1.8;
-‎    }
-‎
-‎    .history-content {
-‎      flex: 1; display: flex; flex-direction: column;
-‎      align-items: center; justify-content: center;
-‎      padding: 40px 30px; text-align: center;
-‎    }
-‎    .history-icon { width: 60px; height: 60px; margin-bottom: 18px; opacity: 0.35; }
-‎    .history-icon svg { width: 100%; height: 100%; stroke: #6b7a99; fill: none; stroke-width: 1.6; }
-‎    .history-empty-text { font-size: 15px; color: #6b7a99; line-height: 1.5; max-width: 250px; }
-‎
-‎    /* ========== BOTTOM BAR - CORRIGÉE ========== */
-‎    .bottom-bar {
-‎      position: relative;          /* important */
-‎      flex-shrink: 0;
-‎      height: 70px;
-‎      background: #0d1525;
-‎      border-top: 1px solid #1e2a3f;
-‎      display: flex;
-‎      justify-content: space-around;
-‎      align-items: center;
-‎      padding-bottom: env(safe-area-inset-bottom, 0px);
-‎      z-index: 100;
-‎    }
-‎
-‎    .nav-btn {
-‎      display: flex;
-‎      flex-direction: column;
-‎      align-items: center;
-‎      gap: 4px;
-‎      background: none;
-‎      border: none;
-‎      color: #6b7a99;
-‎      font-size: 11px;
-‎      font-weight: 500;
-‎      cursor: pointer;
-‎      padding: 8px 26px;
-‎      border-radius: 14px;
-‎      transition: all 0.3s ease;
-‎    }
-‎    .nav-btn svg {
-‎      width: 22px;
-‎      height: 22px;
-‎      stroke: currentColor;
-‎      fill: none;
-‎      stroke-width: 1.8;
-‎    }
-‎    .nav-btn:hover,
-‎    .nav-btn.active {
-‎      color: #00d4a1;
-‎    }
-‎  </style>
-‎</head>
-‎<body>
-‎
-‎  <!-- LOADING SCREEN -->
-‎  <div id="loading-screen">
-‎    <div class="loader-logo"></div>
-‎    <div class="loader-spinner"></div>
-‎    <div class="loader-text">...WiddleCT...</div>
-‎  </div>
-‎
-‎  <div class="phone">
-‎    <!-- Overlay + Side Panel -->
-‎    <div class="panel-overlay" id="panelOverlay"></div>
-‎    <div class="side-panel" id="sidePanel">
-‎      <div class="side-panel-header">
-‎        <div class="side-panel-title">Menu</div>
-‎        <button class="close-panel" id="closePanel">×</button>
-‎      </div>
-‎      <div class="contact-info">
-‎        <h3>CONTACT US</h3>
-‎        <p>widdlecorp@gmail.com</p>
-‎      </div>
-‎    </div>
-‎
-‎    <!-- Wallet Modal -->
-‎    <div class="wallet-modal" id="walletModal">
-‎      <div class="wallet-box">
-‎        <h3>Add Wallet Address</h3>
-‎        <input type="text" id="walletInput" placeholder="Enter your USDT (TRC20) address">
-‎        <div class="wallet-actions">
-‎          <button class="btn-cancel" id="cancelWallet">Cancel</button>
-‎          <button class="btn-save" id="saveWallet">Save</button>
-‎        </div>
-‎        <div class="current-wallet" id="currentWalletText"></div>
-‎      </div>
-‎    </div>
-‎
-‎    <div class="pages" id="pages">
-‎      <!-- DEPOSIT PAGE -->
-‎      <div class="page deposit-page" id="depositPage">
-‎        <div class="header">
-‎          <div class="logo">
-‎            <div class="logo-icon"></div>
-‎            <span>Widdle<span id="CT">CT</span></span>
-‎          </div>
-‎          <button class="menu-btn" id="menuBtn">☰</button>
-‎        </div>
-‎
-‎        <div class="content">
-‎          <div class="secure-badge">
-‎            <span style="color:#00d4a1">●</span> Secure & Encrypted
-‎          </div>
-‎
-‎          <div class="part-a">
-‎            <div class="main-offer">
-‎              For <span class="highlight">10 USDT</span> receive<br>
-‎              <span class="highlight">30 USDT</span> after 3 days
-‎            </div>
-‎          </div>
-‎
-‎          <!-- 3 ANIMATION SECTIONS -->
-‎          <div class="animations-wrapper">
-‎            <div class="animations-track" id="animationsTrack">
-‎              <!-- BOX 1 -->
-‎              <div class="animation-section" id="animationSection1">
-‎                <div class="anim-bg" id="animBg"></div>
-‎                <div class="anim-scene">
-‎                  <div class="anim-man" id="animMan">
-‎                    <img src="man.png" alt="Man">
-‎                  </div>
-‎                  <div class="anim-coins" id="animCoins">
-‎                    <img src="coins.png" alt="USDT Coins">
-‎                  </div>
-‎                </div>
-‎                <div class="part-b-text">
-‎                  Once mining is complete, the funds will be sent directly to the address you used to make the deposit.
-‎                </div>
-‎              </div>
-‎
-‎              <!-- BOX 2 -->
-‎              <div class="animation-section" id="animationSection2">
-‎                <div class="servers-bg" id="serversBg"></div>
-‎                <div class="cryptos-img" id="cryptosImg">
-‎                  <img src="cryptos.png" alt="Cryptos">
-‎                </div>
-‎                <div class="usdt-coin" id="usdtCoin">
-‎                  <img src="oneusdt.png" alt="USDT">
-‎                </div>
-‎                <div class="arrows" id="arrowsImg">
-‎                  <img src="arrows.png" alt="arrows">
-‎                </div>
-‎                <div class="part-b-text">
-‎                  The USDT received are used to purchase large amounts of computing power for mining cryptocurrencies, and are then converted back into USDT (TRC20).
-‎                </div>
-‎              </div>
-‎
-‎              <!-- BOX 3 -->
-‎              <div class="animation-section" id="animationSection3">
-‎                <div class="coins-grow-bg"></div>
-‎                <div class="coins-grow-img" id="coinsGrowImg">
-‎                  <img src="redem.png" alt="1 to 3 USDT">
-‎                </div>
-‎                <div class="part-b-text">
-‎                  After 3 days of mining, over 40 USDT have been generated. We are retaining 10 USDT and sending the remaining 30 USDT back to you.
-‎                </div>
-‎              </div>
-‎            </div>
-‎          </div>
-‎
-‎          <div class="boxes-dots">
-‎            <div class="dot active active" data-index="0"></div>
-‎            <div class="dot" data-index="1"></div>
-‎            <div class="dot" data-index="2"></div>
-‎          </div>
-‎
-‎          <div class="part-c">
-‎            <span class="icon">⚡</span>
-‎            <span>The funds will be sent directly to the address you used to make a deposit.</span>
-‎          </div>
-‎
-‎          <div class="warning-box">
-‎            <span style="font-size:17px">ℹ️</span>
-‎            <div>
-‎              Ensure you send only <strong>USDT (TRC20)</strong> to this address.<br>
-‎              Sending other assets may result in permanent loss.
-‎            </div>
-‎          </div>
-‎
-‎          <div class="address-card">
-‎            <h3>Your USDT Deposit Address</h3>
-‎            <div class="qr-container">
-‎              <canvas id="coinCanvas" width="240" height="240"></canvas>
-‎              <div class="qr-code">
-‎                <img src="qr_code.png" alt="QR Code">
-‎              </div>
-‎            </div>
-‎            <div class="address-row">
-‎              <span id="address">TWWbGFaQiGbH7cuVKpU5GZKRRursoM9TXV</span>
-‎              <button class="copy-btn" onclick="copyAddress()">COPY</button>
-‎            </div>
-‎            <div class="scan-text">Scan QR code to send USDT (TRC20)</div>
-‎            <div class="network-row">
-‎              <span>🔗</span>
-‎              <span>Network: <strong style="color:#00d4a1">TRON (TRC20)</strong></span>
-‎            </div>
-‎          </div>
-‎
-‎          <button class="confirm-btn" id="confirmBtn" onclick="confirmDeposit()">Confirm Deposit</button>
-‎
-‎          <div class="confirm-message" id="confirmMessage">
-‎            Your deposit confirmation will be automatically verified within the next few minutes.<br>
-‎            If you have not made any deposit, please deposit now.
-‎          </div>
-‎
-‎          <div class="info-card">
-‎            <h4>📄 Deposit Information</h4>
-‎            <div class="info-row"><span>Minimum Deposit</span><span>10.00 USDT</span></div>
-‎            <div class="info-row"><span>Expected Confirmation Time</span><span>1–2 minutes</span></div>
-‎            <div class="info-row"><span>Network</span><span>TRON (TRC20)</span></div>
-‎            <div class="info-row"><span>Contract Address (TRC20)</span><span style="color:#00d4a1">↗</span></div>
-‎            <p class="note">Please note: Transactions are irreversible. Double-check the address and network before sending.</p>
-‎          </div>
-‎
-‎          <div class="security-box">
-‎            <span style="font-size:17px">🛡️</span>
-‎            <div>
-‎              <strong>Your Security is Our Priority</strong><br>
-‎              All deposits are encrypted and monitored 24/7 for your protection.
-‎            </div>
-‎          </div>
-‎
-‎          <p class="footer-text">WiddleCT uses industry-leading security to keep your funds safe.</p>
-‎        </div>
-‎
-‎        <div class="copyright">© 2024 WiddleCT. All rights reserved.</div>
-‎      </div>
-‎
-‎      <!-- HISTORY PAGE -->
-‎      <div class="page history-page">
-‎        <div class="history-header">
-‎          <div class="history-title">History</div>
-‎          <button class="wallet-btn" id="walletBtn">
-‎            <svg viewBox="0 0 24 24">
-‎              <rect x="2" y="6" width="20" height="14" rx="2"/>
-‎              <path d="M2 10h20"/>
-‎              <circle cx="17" cy="14" r="1.5" fill="#00d4a1" stroke="none"/>
-‎            </svg>
-‎            Wallet
-‎          </button>
-‎        </div>
-‎        <div class="history-content">
-‎          <div class="history-icon">
-‎            <svg viewBox="0 0 24 24">
-‎              <circle cx="12" cy="12" r="9"/>
-‎              <polyline points="12 7 12 12 15.5 14"/>
-‎            </svg>
-‎          </div>
-‎          <p class="history-empty-text" id="historyEmptyText">You haven't made any transactions yet.</p>
-‎        </div>
-‎      </div>
-‎    </div>
-‎
-‎    <!-- BOTTOM BAR -->
-‎    <div class="bottom-bar">
-‎      <button class="nav-btn active" id="homeBtn" onclick="showHome()">
-‎        <svg viewBox="0 0 24 24"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5z"/></svg>
-‎        HOME
-‎      </button>
-‎      <button class="nav-btn" id="historyBtn" onclick="showHistory()">
-‎        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
-‎        HISTORY
-‎      </button>
-‎    </div>
-‎  </div>
-‎
-‎  <script>
-‎    // ========== LOADING SCREEN ==========
-‎    window.addEventListener('load', () => {
-‎      setTimeout(() => {
-‎        document.getElementById('loading-screen').classList.add('hidden');
-‎      }, 5000); // petit délai pour que ce soit fluide
-‎    });
-‎
-‎    // ========== MENU / SIDE PANEL ==========
-‎    const menuBtn = document.getElementById('menuBtn');
-‎    const sidePanel = document.getElementById('sidePanel');
-‎    const panelOverlay = document.getElementById('panelOverlay');
-‎    const closePanelBtn = document.getElementById('closePanel');
-‎
-‎    function openPanel() {
-‎      sidePanel.classList.add('open');
-‎      panelOverlay.classList.add('show');
-‎    }
-‎    function closePanel() {
-‎      sidePanel.classList.remove('open');
-‎      panelOverlay.classList.remove('show');
-‎    }
-‎
-‎    menuBtn.addEventListener('click', openPanel);
-‎    closePanelBtn.addEventListener('click', closePanel);
-‎    panelOverlay.addEventListener('click', closePanel);
-‎
-‎    // ========== WALLET ==========
-‎    const walletBtn = document.getElementById('walletBtn');
-‎    const walletModal = document.getElementById('walletModal');
-‎    const walletInput = document.getElementById('walletInput');
-‎    const saveWalletBtn = document.getElementById('saveWallet');
-‎    const cancelWalletBtn = document.getElementById('cancelWallet');
-‎    const currentWalletText = document.getElementById('currentWalletText');
-‎    const historyEmptyText = document.getElementById('historyEmptyText');
-‎
-‎    let savedWallet = localStorage.getItem('widdlect_wallet') || '';
-‎    if (savedWallet) {
-‎      currentWalletText.textContent = 'Current: ' + savedWallet.slice(0, 8) + '...' + savedWallet.slice(-6);
-‎    }
-‎
-‎    walletBtn.addEventListener('click', () => {
-‎      walletInput.value = savedWallet;
-‎      walletModal.classList.add('show');
-‎    });
-‎
-‎    cancelWalletBtn.addEventListener('click', () => {
-‎      walletModal.classList.remove('show');
-‎    });
-‎
-‎    saveWalletBtn.addEventListener('click', () => {
-‎      const addr = walletInput.value.trim();
-‎      if (addr.length > 10) {
-‎        savedWallet = addr;
-‎        localStorage.setItem('widdlect_wallet', addr);
-‎        currentWalletText.textContent = 'Current: ' + addr.slice(0, 8) + '...' + addr.slice(-6);
-‎        historyEmptyText.textContent = 'You haven\'t made any transactions yet.';
-‎      }
-‎      walletModal.classList.remove('show');
-‎    });
-‎
-‎    // ========== NAVIGATION ==========
-‎    const pages = document.getElementById('pages');
-‎    const homeBtn = document.getElementById('homeBtn');
-‎    const historyBtn = document.getElementById('historyBtn');
-‎
-‎    function showHome() {
-‎      pages.classList.remove('show-history');
-‎      homeBtn.classList.add('active');
-‎      historyBtn.classList.remove('active');
-‎    }
-‎    function showHistory() {
-‎      pages.classList.add('show-history');
-‎      historyBtn.classList.add('active');
-‎      homeBtn.classList.remove('active');
-‎    }
-‎
-‎    function copyAddress() {
-‎      const address = document.getElementById('address').innerText;
-‎      navigator.clipboard.writeText(address).then(() => {
-‎        const btn = document.querySelector('.copy-btn');
-‎        btn.innerText = 'COPIED !';
-‎        btn.style.background = '#00b894';
-‎        setTimeout(() => {
-‎          btn.innerText = 'COPY';
-‎          btn.style.background = '#00d4a1';
-‎        }, 1500);
-‎      });
-‎    }
-‎
-‎    function confirmDeposit() {
-‎      const btn = document.getElementById('confirmBtn');
-‎      const message = document.getElementById('confirmMessage');
-‎      btn.innerText = 'Deposit Confirmed ✓';
-‎      btn.disabled = true;
-‎      btn.style.background = 'linear-gradient(135deg, #00b894, #009b77)';
-‎      message.classList.add('show');
-‎    }
-‎
-‎    // ========== CARROUSEL ==========
-‎    const animationsTrack = document.getElementById('animationsTrack');
-‎    const dots = document.querySelectorAll('.dot');
-‎    let currentSlide = 0;
-‎    let startX = 0;
-‎    let isDragging = false;
-‎
-‎    function goToSlide(index) {
-‎      currentSlide = Math.m
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+  <title>WiddleCT - Make USDT</title>
+  <!-- Favicon (remplace par ton vrai favicon si tu en as un) -->
+  <link rel="icon" href="logo.svg">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      height: 100%;
+      overflow: hidden;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background: #070b14;
+      color: #ffffff;
+      display: flex;
+      justify-content: center;
+    }
+
+    /* ========== LOADING SCREEN ========== */
+    #loading-screen {
+      position: fixed;
+      inset: 0;
+      background: #0b1220;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.5s ease, visibility 0.5s ease;
+    }
+
+    #loading-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .loader-logo {
+      width: 72px;
+      height: 72px;
+      background: url("logo.svg") center/cover no-repeat;
+      border-radius: 18px;
+      margin-bottom: 28px;
+      animation: pulse 1.6s ease-in-out infinite;
+    }
+
+    .loader-spinner {
+      width: 36px;
+      height: 36px;
+      border: 3px solid rgba(0, 212, 161, 0.2);
+      border-top-color: #00d4a1;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    .loader-text {
+      margin-top: 18px;
+      font-size: 14px;
+      color: #64748b;
+      letter-spacing: 0.5px;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        transform: scale(1);
+      }
+
+      50% {
+        transform: scale(1.06);
+      }
+    }
+
+    /* ========== PHONE CONTAINER ========== */
+    .phone {
+      width: 100%;
+      max-width: 400px;
+      height: 100dvh;
+      /* important pour Chrome mobile */
+      background: #0b1220;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .pages {
+      display: flex;
+      width: 200%;
+      flex: 1;
+      height: calc(100% - 70px);
+      /* laisse de la place à la bottom-bar */
+      transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .pages.show-history {
+      transform: translateX(-50%);
+    }
+
+    .page {
+      width: 50%;
+      height: 100%;
+      overflow-y: auto;
+      position: relative;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .deposit-page {
+      padding-bottom: 20px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 18px 20px 12px;
+      position: sticky;
+      top: 0;
+      background: #0b1220;
+      z-index: 50;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 19px;
+      font-weight: 700;
+    }
+
+    .logo-icon {
+      width: 26px;
+      height: 26px;
+      background: url("logo.svg");
+    }
+
+    .menu-btn {
+      font-size: 22px;
+      color: #fff;
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 4px 8px;
+    }
+
+    /* Side Panel */
+    .panel-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 180;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    .panel-overlay.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .side-panel {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 50%;
+      height: 100%;
+      background: #0f172a;
+      z-index: 200;
+      transform: translateX(100%);
+      transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: -10px 0 30px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      padding: 28px 18px;
+    }
+
+    .side-panel.open {
+      transform: translateX(0);
+    }
+
+    .side-panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 50px;
+    }
+
+    .side-panel-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: #00d4a1;
+    }
+
+    .close-panel {
+      background: none;
+      border: none;
+      color: #fff;
+      font-size: 28px;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .contact-info {
+      text-align: center;
+      margin-top: 40px;
+    }
+
+    .contact-info h3 {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      margin-bottom: 14px;
+    }
+
+    .contact-info p {
+      font-size: 14px;
+      color: #94a3b8;
+      word-break: break-all;
+    }
+
+    /* Wallet Modal */
+    .wallet-modal {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.6);
+      z-index: 300;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    .wallet-modal.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .wallet-box {
+      background: #111827;
+      border-radius: 16px;
+      padding: 24px 20px;
+      width: 90%;
+      max-width: 340px;
+      border: 1px solid #1e2a3f;
+    }
+
+    .wallet-box h3 {
+      font-size: 17px;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+
+    .wallet-box input {
+      width: 100%;
+      background: #0b1220;
+      border: 1px solid #1e2a3f;
+      border-radius: 10px;
+      padding: 12px 14px;
+      color: #fff;
+      font-size: 14px;
+      margin-bottom: 16px;
+      outline: none;
+    }
+
+    .wallet-box input:focus {
+      border-color: #00d4a1;
+    }
+
+    .wallet-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .wallet-actions button {
+      flex: 1;
+      padding: 12px;
+      border-radius: 10px;
+      border: none;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .btn-save {
+      background: #00d4a1;
+      color: #000;
+    }
+
+    .btn-cancel {
+      background: #1e2a3f;
+      color: #fff;
+    }
+
+    .current-wallet {
+      font-size: 12px;
+      color: #64748b;
+      text-align: center;
+      margin-top: 12px;
+      word-break: break-all;
+    }
+
+    /* Content */
+    .content {
+      padding: 0 18px 20px;
+    }
+
+    .secure-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(0, 212, 161, 0.12);
+      color: #00d4a1;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 12px;
+      border-radius: 20px;
+      margin-bottom: 16px;
+    }
+
+    .part-a {
+      text-align: center;
+      margin-bottom: 20px;
+      line-height: 1.3;
+    }
+
+    .part-a .main-offer {
+      font-size: 25px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .part-a .highlight,
+    #CT {
+      color: #00d4a1;
+    }
+
+    #CT {
+      font-weight: bold
+    }
+
+    .animations-wrapper {
+      position: relative;
+      width: 100%;
+      margin-bottom: 8px;
+      overflow: hidden;
+    }
+
+    .animations-track {
+      display: flex;
+      width: 300%;
+      transition: transform 0.38s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .animation-section {
+      width: 33.333%;
+      height: 380px;
+      position: relative;
+      overflow: hidden;
+      background: #000;
+      flex-shrink: 0;
+      border-radius: 16px;
+    }
+
+    /* BOX 1 */
+    .anim-bg {
+      position: absolute;
+      inset: 0;
+      background: url('background.jpg') center/cover no-repeat;
+      transform-origin: center center;
+      will-change: transform;
+      z-index: 1;
+    }
+
+    .anim-scene {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+    }
+
+    .anim-man {
+      position: absolute;
+      left: -120px;
+      bottom: 0;
+      width: 300px;
+      z-index: 3;
+      will-change: transform;
+    }
+
+    .anim-man img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .anim-coins {
+      position: absolute;
+      right: -30%;
+      top: 0%;
+      width: 320px;
+      z-index: 4;
+      will-change: transform;
+      transform-origin: center center;
+    }
+
+    .anim-coins img {
+      width: 100%;
+      height: auto;
+      display: block;
+      filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.30));
+    }
+
+    .part-b-text {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 16px 14px 14px;
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.85) 20%, transparent);
+      z-index: 5;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #d0d8e4;
+    }
+
+    /* BOX 2 */
+    .servers-bg {
+      position: absolute;
+      inset: 0;
+      background: url('serveursbg.jpg') center / cover no-repeat;
+      transform-origin: center center;
+      will-change: transform;
+      z-index: 1;
+    }
+
+    .arrows {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 72%;
+      transform: translate(-50%, -50%) scale(0.72);
+      z-index: 2;
+      will-change: transform;
+      filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.5));
+    }
+
+    .arrows img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .cryptos-img {
+      position: absolute;
+      top: 50%;
+      left: 7%;
+      width: 50%;
+      transform: translate(-50%, -50%) scale(0.72);
+      z-index: 3;
+      will-change: transform;
+      filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.5));
+    }
+
+    .cryptos-img img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .usdt-coin {
+      position: absolute;
+      top: 50%;
+      right: 10%;
+      width: 72%;
+      transform: translate(-50%, -50%) scale(0.72);
+      z-index: 3;
+      will-change: transform;
+      filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.5));
+    }
+
+    .usdt-coin img {
+      width: 100%;
+      height: auto;
+      display: block;
+      filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.4));
+    }
+
+    /* BOX 3 */
+    .coins-grow-bg {
+      position: absolute;
+      inset: 0;
+      background: #0a0f1a;
+      z-index: 1;
+    }
+
+    .coins-grow-img {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 85%;
+      transform: translate(-50%, -50%) scale(0.75);
+      z-index: 3;
+      will-change: transform;
+      filter: drop-shadow(0 10px 25px rgba(0, 0, 0, 0.5));
+    }
+
+    .coins-grow-img img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .boxes-dots {
+      display: flex;
+      justify-content: center;
+      gap: 9px;
+      margin-bottom: 18px;
+      margin-top: 12px;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.3);
+      transition: all 0.3s ease;
+      cursor: pointer;
+    }
+
+    .dot.active {
+      background: #00d4a1;
+      transform: scale(1.35);
+    }
+
+    .part-c {
+      background: rgba(0, 212, 161, 0.09);
+      border: 1px solid rgba(0, 212, 161, 0.28);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 20px;
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: #00d4a1;
+      font-weight: 500;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .part-c .icon {
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .warning-box {
+      background: rgba(0, 180, 216, 0.08);
+      border: 1px solid rgba(0, 180, 216, 0.25);
+      border-radius: 12px;
+      padding: 13px;
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      font-size: 13px;
+      color: #a0c4e8;
+      line-height: 1.45;
+    }
+
+    .warning-box strong {
+      color: #00d4a1;
+    }
+
+    .address-card {
+      background: #111827;
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 18px;
+      border: 1px solid #1e2a3f;
+    }
+
+    .address-card h3 {
+      text-align: center;
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      color: #e2e8f0;
+    }
+
+    .qr-container {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin-bottom: 16px;
+      width: 240px;
+      height: 240px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    #coinCanvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 240px;
+      height: 240px;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .qr-code {
+      position: relative;
+      z-index: 2;
+      width: 170px;
+      height: 170px;
+      background: #fff;
+      border-radius: 12px;
+      padding: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .qr-code img {
+      width: 112%;
+      height: 112%;
+      object-fit: contain;
+    }
+
+    .address-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #0b1220;
+      border-radius: 10px;
+      padding: 11px 13px;
+      margin-bottom: 12px;
+      gap: 10px;
+    }
+
+    .address-row span {
+      font-family: monospace;
+      font-size: 12.5px;
+      word-break: break-all;
+      color: #e2e8f0;
+      flex: 1;
+    }
+
+    .copy-btn {
+      background: #00d4a1;
+      color: #000;
+      border: none;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .scan-text {
+      text-align: center;
+      color: #00d4a1;
+      font-size: 13px;
+      font-weight: 500;
+      margin-bottom: 10px;
+    }
+
+    .network-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      font-size: 13px;
+      color: #8b9bb8;
+    }
+
+    .confirm-btn {
+      width: 100%;
+      background: linear-gradient(135deg, #00d4a1, #00b894);
+      color: #000;
+      border: none;
+      border-radius: 12px;
+      padding: 15px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      margin: 6px 0 12px;
+      box-shadow: 0 4px 15px rgba(0, 212, 161, 0.25);
+    }
+
+    .confirm-btn:disabled {
+      opacity: 0.85;
+      cursor: default;
+    }
+
+    .confirm-message {
+      max-height: 0;
+      opacity: 0;
+      overflow: hidden;
+      font-size: 12.5px;
+      color: #7a8ba3;
+      text-align: center;
+      line-height: 1.5;
+      padding: 0 8px;
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 10px;
+      transition: all 0.45s ease;
+    }
+
+    .confirm-message.show {
+      max-height: 100px;
+      opacity: 1;
+      padding: 12px 8px;
+      margin-bottom: 14px;
+    }
+
+    .info-card {
+      background: #111827;
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+      border: 1px solid #1e2a3f;
+    }
+
+    .info-card h4 {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      margin-bottom: 12px;
+      color: #e2e8f0;
+    }
+
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      padding: 7px 0;
+      border-bottom: 1px solid #1a2438;
+    }
+
+    .info-row:last-of-type {
+      border-bottom: none;
+    }
+
+    .info-row span:last-child {
+      color: #00d4a1;
+      font-weight: 500;
+    }
+
+    .note {
+      font-size: 12px;
+      color: #6b7a99;
+      margin-top: 10px;
+      line-height: 1.4;
+    }
+
+    .security-box {
+      background: rgba(0, 212, 161, 0.07);
+      border: 1px solid rgba(0, 212, 161, 0.2);
+      border-radius: 12px;
+      padding: 13px;
+      display: flex;
+      gap: 10px;
+      font-size: 13px;
+      color: #a7f3d0;
+      line-height: 1.4;
+    }
+
+    .footer-text {
+      text-align: center;
+      font-size: 11px;
+      color: #4b5a75;
+      margin-top: 18px;
+      padding: 0 10px 8px;
+    }
+
+    .copyright {
+      text-align: center;
+      font-size: 12px;
+      color: #4b5a75;
+      padding: 14px 0 18px;
+      border-top: 1px solid #1a2438;
+    }
+
+    /* HISTORY */
+    .history-page {
+      background: #0b1220;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .history-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px;
+      border-bottom: 1px solid #1e2a3f;
+    }
+
+    .history-title {
+      font-size: 21px;
+      font-weight: 700;
+    }
+
+    .wallet-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(0, 212, 161, 0.12);
+      border: 1px solid rgba(0, 212, 161, 0.3);
+      color: #00d4a1;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .wallet-btn svg {
+      width: 18px;
+      height: 18px;
+      stroke: #00d4a1;
+      fill: none;
+      stroke-width: 1.8;
+    }
+
+    .history-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 30px;
+      text-align: center;
+    }
+
+    .history-icon {
+      width: 60px;
+      height: 60px;
+      margin-bottom: 18px;
+      opacity: 0.35;
+    }
+
+    .history-icon svg {
+      width: 100%;
+      height: 100%;
+      stroke: #6b7a99;
+      fill: none;
+      stroke-width: 1.6;
+    }
+
+    .history-empty-text {
+      font-size: 15px;
+      color: #6b7a99;
+      line-height: 1.5;
+      max-width: 250px;
+    }
+
+    /* ========== BOTTOM BAR - CORRIGÉE ========== */
+    .bottom-bar {
+      position: relative;
+      /* important */
+      flex-shrink: 0;
+      height: 70px;
+      background: #0d1525;
+      border-top: 1px solid #1e2a3f;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      z-index: 100;
+    }
+
+    .nav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      background: none;
+      border: none;
+      color: #6b7a99;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      padding: 8px 26px;
+      border-radius: 14px;
+      transition: all 0.3s ease;
+    }
+
+    .nav-btn svg {
+      width: 22px;
+      height: 22px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.8;
+    }
+
+    .nav-btn:hover,
+    .nav-btn.active {
+      color: #00d4a1;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- LOADING SCREEN -->
+  <div id="loading-screen">
+    <div class="loader-logo"></div>
+    <div class="loader-spinner"></div>
+    <div class="loader-text">...WiddleCT...</div>
+  </div>
+  <div class="phone">
+    <!-- Overlay + Side Panel -->
+    <div class="panel-overlay" id="panelOverlay"></div>
+    <div class="side-panel" id="sidePanel">
+      <div class="side-panel-header">
+        <div class="side-panel-title">Menu</div>
+        <button class="close-panel" id="closePanel">×</button>
+      </div>
+      <div class="contact-info">
+        <h3>CONTACT US</h3>
+        <p>widdlecorp@gmail.com</p>
+      </div>
+    </div>
+    <!-- Wallet Modal -->
+    <div class="wallet-modal" id="walletModal">
+      <div class="wallet-box">
+        <h3>Add Wallet Address</h3>
+        <input type="text" id="walletInput" placeholder="Enter your USDT (TRC20) address">
+        <div class="wallet-actions">
+          <button class="btn-cancel" id="cancelWallet">Cancel</button>
+          <button class="btn-save" id="saveWallet">Save</button>
+        </div>
+        <div class="current-wallet" id="currentWalletText"></div>
+      </div>
+    </div>
+    <div class="pages" id="pages">
+      <!-- DEPOSIT PAGE -->
+      <div class="page deposit-page" id="depositPage">
+        <div class="header">
+          <div class="logo">
+            <div class="logo-icon"></div>
+            <span>Widdle<span id="CT">CT</span></span>
+          </div>
+          <button class="menu-btn" id="menuBtn">☰</button>
+        </div>
+        <div class="content">
+          <div class="secure-badge">
+            <span style="color:#00d4a1">●</span> Secure & Encrypted
+          </div>
+          <div class="part-a">
+            <div class="main-offer">
+              For <span class="highlight">10 USDT</span> receive<br>
+              <span class="highlight">30 USDT</span> after 3 days
+            </div>
+          </div>
+          <!-- 3 ANIMATION SECTIONS -->
+          <div class="animations-wrapper">
+            <div class="animations-track" id="animationsTrack">
+              <!-- BOX 1 -->
+              <div class="animation-section" id="animationSection1">
+                <div class="anim-bg" id="animBg"></div>
+                <div class="anim-scene">
+                  <div class="anim-man" id="animMan">
+                    <img src="man.png" alt="Man">
+                  </div>
+                  <div class="anim-coins" id="animCoins">
+                    <img src="coins.png" alt="USDT Coins">
+                  </div>
+                </div>
+                <div class="part-b-text">
+                  Once mining is complete, the funds will be sent directly to the address you used to make the deposit.
+                </div>
+              </div>
+              <!-- BOX 2 -->
+              <div class="animation-section" id="animationSection2">
+                <div class="servers-bg" id="serversBg"></div>
+                <div class="cryptos-img" id="cryptosImg">
+                  <img src="cryptos.png" alt="Cryptos">
+                </div>
+                <div class="usdt-coin" id="usdtCoin">
+                  <img src="oneusdt.png" alt="USDT">
+                </div>
+                <div class="arrows" id="arrowsImg">
+                  <img src="arrows.png" alt="arrows">
+                </div>
+                <div class="part-b-text">
+                  The USDT received are used to purchase large amounts of computing power for mining cryptocurrencies, and are then converted back into USDT (TRC20).
+                </div>
+              </div>
+              <!-- BOX 3 -->
+              <div class="animation-section" id="animationSection3">
+                <div class="coins-grow-bg"></div>
+                <div class="coins-grow-img" id="coinsGrowImg">
+                  <img src="redem.png" alt="1 to 3 USDT">
+                </div>
+                <div class="part-b-text">
+                  After 3 days of mining, over 40 USDT have been generated. We are retaining 10 USDT and sending the remaining 30 USDT back to you.
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="boxes-dots">
+            <div class="dot active active" data-index="0"></div>
+            <div class="dot" data-index="1"></div>
+            <div class="dot" data-index="2"></div>
+          </div>
+          <div class="part-c">
+            <span class="icon">⚡</span>
+            <span>The funds will be sent directly to the address from which you made a deposit.</span>
+          </div>
+          <div class="warning-box">
+            <span style="font-size:17px">ℹ️</span>
+            <div>
+              Ensure you send only <strong>USDT (TRC20)</strong> to this address.<br>
+              Sending other assets may result in permanent loss.
+            </div>
+          </div>
+          <div class="address-card">
+            <h3>Your USDT Deposit Address</h3>
+            <div class="qr-container">
+              <canvas id="coinCanvas" width="240" height="240"></canvas>
+              <div class="qr-code">
+                <img src="qr_code.png" alt="QR Code">
+              </div>
+            </div>
+            <div class="address-row">
+              <span id="address">TWWbGFaQiGbH7cuVKpU5GZKRRursoM9TXV</span>
+              <button class="copy-btn" onclick="copyAddress()">COPY</button>
+            </div>
+            <div class="scan-text">Scan QR code to send USDT (TRC20)</div>
+            <div class="network-row">
+              <span>🔗</span>
+              <span>Network: <strong style="color:#00d4a1">TRON (TRC20)</strong></span>
+            </div>
+          </div>
+          <button class="confirm-btn" id="confirmBtn" onclick="confirmDeposit()">Confirm Deposit</button>
+          <div class="confirm-message" id="confirmMessage">
+            Your deposit confirmation will be automatically verified within the next few minutes.<br>
+            If you have not made any deposit, please deposit now.
+          </div>
+          <div class="info-card">
+            <h4>📄 Deposit Information</h4>
+            <div class="info-row"><span>Minimum Deposit</span><span>10.00 USDT</span></div>
+            <div class="info-row"><span>Expected Confirmation Time</span><span>1–2 minutes</span></div>
+            <div class="info-row"><span>Network</span><span>TRON (TRC20)</span></div>
+            <div class="info-row"><span>Contract Address (TRC20)</span><span style="color:#00d4a1">↗</span></div>
+            <p class="note">Please note: Transactions are irreversible. Double-check the address and network before sending.</p>
+          </div>
+          <div class="security-box">
+            <span style="font-size:17px">🛡️</span>
+            <div>
+              <strong>Your Security is Our Priority</strong><br>
+              All deposits are encrypted and monitored 24/7 for your protection.
+            </div>
+          </div>
+          <p class="footer-text">WiddleCT uses industry-leading security to keep your funds safe.</p>
+        </div>
+        <div class="copyright">© 2024 WiddleCT. All rights reserved.</div>
+      </div>
+      <!-- HISTORY PAGE -->
+      <div class="page history-page">
+        <div class="history-header">
+          <div class="history-title">History</div>
+          <button class="wallet-btn" id="walletBtn">
+            <svg viewBox="0 0 24 24">
+              <rect x="2" y="6" width="20" height="14" rx="2" />
+              <path d="M2 10h20" />
+              <circle cx="17" cy="14" r="1.5" fill="#00d4a1" stroke="none" />
+            </svg>
+            Wallet
+          </button>
+        </div>
+        <div class="history-content">
+          <div class="history-icon">
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9" />
+              <polyline points="12 7 12 12 15.5 14" />
+            </svg>
+          </div>
+          <p class="history-empty-text" id="historyEmptyText">You haven't made any transactions yet.</p>
+        </div>
+      </div>
+    </div>
+    <!-- BOTTOM BAR -->
+    <div class="bottom-bar">
+      <button class="nav-btn active" id="homeBtn" onclick="showHome()">
+        <svg viewBox="0 0 24 24">
+          <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5z" /></svg>
+        HOME
+      </button>
+      <button class="nav-btn" id="historyBtn" onclick="showHistory()">
+        <svg viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9" />
+          <polyline points="12 7 12 12 15.5 14" /></svg>
+        HISTORY
+      </button>
+    </div>
+  </div>
+  <script>
+    // ========== LOADING SCREEN ==========
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        document.getElementById('loading-screen').classList.add('hidden');
+      }, 5000); // petit délai pour que ce soit fluide
+    });
+
+    // ========== MENU / SIDE PANEL ==========
+    const menuBtn = document.getElementById('menuBtn');
+    const sidePanel = document.getElementById('sidePanel');
+    const panelOverlay = document.getElementById('panelOverlay');
+    const closePanelBtn = document.getElementById('closePanel');
+
+    function openPanel() {
+      sidePanel.classList.add('open');
+      panelOverlay.classList.add('show');
+    }
+
+    function closePanel() {
+      sidePanel.classList.remove('open');
+      panelOverlay.classList.remove('show');
+    }
+
+    menuBtn.addEventListener('click', openPanel);
+    closePanelBtn.addEventListener('click', closePanel);
+    panelOverlay.addEventListener('click', closePanel);
+
+    // ========== WALLET ==========
+    const walletBtn = document.getElementById('walletBtn');
+    const walletModal = document.getElementById('walletModal');
+    const walletInput = document.getElementById('walletInput');
+    const saveWalletBtn = document.getElementById('saveWallet');
+    const cancelWalletBtn = document.getElementById('cancelWallet');
+    const currentWalletText = document.getElementById('currentWalletText');
+    const historyEmptyText = document.getElementById('historyEmptyText');
+
+    let savedWallet = localStorage.getItem('widdlect_wallet') || '';
+    if (savedWallet) {
+      currentWalletText.textContent = 'Current: ' + savedWallet.slice(0, 8) + '...' + savedWallet.slice(-6);
+    }
+
+    walletBtn.addEventListener('click', () => {
+      walletInput.value = savedWallet;
+      walletModal.classList.add('show');
+    });
+
+    cancelWalletBtn.addEventListener('click', () => {
+      walletModal.classList.remove('show');
+    });
+
+    saveWalletBtn.addEventListener('click', () => {
+      const addr = walletInput.value.trim();
+      if (addr.length > 10) {
+        savedWallet = addr;
+        localStorage.setItem('widdlect_wallet', addr);
+        currentWalletText.textContent = 'Current: ' + addr.slice(0, 8) + '...' + addr.slice(-6);
+        historyEmptyText.textContent = 'You haven\'t made any transactions yet.';
+      }
+      walletModal.classList.remove('show');
+    });
+
+    // ========== NAVIGATION ==========
+    const pages = document.getElementById('pages');
+    const homeBtn = document.getElementById('homeBtn');
+    const historyBtn = document.getElementById('historyBtn');
+
+    function showHome() {
+      pages.classList.remove('show-history');
+      homeBtn.classList.add('active');
+      historyBtn.classList.remove('active');
+    }
+
+    function showHistory() {
+      pages.classList.add('show-history');
+      historyBtn.classList.add('active');
+      homeBtn.classList.remove('active');
+    }
+
+    function copyAddress() {
+      const address = document.getElementById('address').innerText;
+      navigator.clipboard.writeText(address).then(() => {
+        const btn = document.querySelector('.copy-btn');
+        btn.innerText = 'COPIED !';
+        btn.style.background = '#00b894';
+        setTimeout(() => {
+          btn.innerText = 'COPY';
+          btn.style.background = '#00d4a1';
+        }, 1500);
+      });
+    }
+
+    function confirmDeposit() {
+      const btn = document.getElementById('confirmBtn');
+      const message = document.getElementById('confirmMessage');
+      btn.innerText = 'Deposit Confirmed ✓';
+      btn.disabled = true;
+      btn.style.background = 'linear-gradient(135deg, #00b894, #009b77)';
+      message.classList.add('show');
+    }
+
+    // ========== CARROUSEL ==========
+    const animationsTrack = document.getElementById('animationsTrack');
+    const dots = document.querySelectorAll('.dot');
+    let currentSlide = 0;
+    let startX = 0;
+    let isDragging = false;
+
+    function goToSlide(index) {
+      currentSlide = Math.max(0, Math.min(index, 2));
+      animationsTrack.style.transform = `translateX(-${currentSlide * 33.333}%)`;
+      dots.forEach((dot, i) => dot.classList.toggle('active', i === currentSlide));
+    }
+
+    const wrapper = document.querySelector('.animations-wrapper');
+    wrapper.addEventListener('touchstart', (e) => {
+      startX = e.touches[0].clientX;
+      isDragging = true;
+    }, { passive: true });
+
+    wrapper.addEventListener('touchend', (e) => {
+      if (!isDragging) return;
+      const endX = e.changedTouches[0].clientX;
+      const diff = startX - endX;
+      if (Math.abs(diff) > 45) {
+        if (diff > 0) goToSlide(currentSlide + 1);
+        else goToSlide(currentSlide - 1);
+      }
+      isDragging = false;
+    });
+
+    dots.forEach(dot => {
+      dot.addEventListener('click', () => goToSlide(parseInt(dot.dataset.index)));
+    });
+
+    // ========== SCROLL ANIMATIONS ==========
+    const depositPage = document.getElementById('depositPage');
+    const animBg = document.getElementById('animBg');
+    const animMan = document.getElementById('animMan');
+    const animCoins = document.getElementById('animCoins');
+    const serversBg = document.getElementById('serversBg');
+    const cryptosImg = document.getElementById('cryptosImg');
+    const usdtCoin = document.getElementById('usdtCoin');
+    const arrowsImg = document.getElementById('arrowsImg');
+    const coinsGrowImg = document.getElementById('coinsGrowImg');
+    const animSection1 = document.getElementById('animationSection1');
+
+    function updateScrollAnimation() {
+      const rect = animSection1.getBoundingClientRect();
+      const windowHeight = window.innerHeight;
+
+      let progress = 0;
+      if (rect.top < windowHeight && rect.bottom > 0) {
+        progress = (windowHeight - rect.top) / (windowHeight + rect.height);
+        progress = Math.min(Math.max(progress, 0), 1);
+      }
+
+      // BOX 1
+      animBg.style.transform = `scale(${1 + progress * 0.25})`;
+      animMan.style.transform = `translateX(${progress * 25}px)`;
+      animCoins.style.transform = `translate(${-progress * 90}px, ${progress * 50}px) scale(${1 - progress * 0.45})`;
+
+      // BOX 2
+      serversBg.style.transform = `scale(${1 + progress * 0.22})`;
+      cryptosImg.style.transform = `translate(-23%, -53%) scale(${1 - progress * 0.50}) rotate(-12deg)`;
+      usdtCoin.style.transform = `translate(32%, -53%) scale(${0.35 + progress * 0.50}) rotate(7deg)`;
+      arrowsImg.style.transform = `translate(-55.5%, -50%) scale(${0.4 - progress / 15}) rotateY(${progress * 50}deg)`;
+
+      // BOX 3
+      coinsGrowImg.style.transform = `translate(-50%, -50%) scale(${0.75 + progress * 0.45})`;
+    }
+
+    depositPage.addEventListener('scroll', () => {
+      requestAnimationFrame(updateScrollAnimation);
+    });
+    updateScrollAnimation();
+
+    // ========== CANVAS PARTICLES ==========
+    const canvas = document.getElementById('coinCanvas');
+    const ctx = canvas.getContext('2d');
+    const particles = [];
+
+    class Coin {
+      constructor() { this.reset(true); }
+      reset(initial = false) {
+        const centerX = canvas.width / 2;
+        const centerY = canvas.height / 2;
+        const startAngle = Math.random() * Math.PI * 2;
+        const startDist = Math.random() * 12;
+        this.x = centerX + Math.cos(startAngle) * startDist;
+        this.y = centerY + Math.sin(startAngle) * startDist;
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 0.28 + Math.random() * 0.4;
+        this.vx = Math.cos(angle) * speed;
+        this.vy = Math.sin(angle) * speed;
+        this.size = 4 + Math.random() * 4;
+        this.rotation = Math.random() * Math.PI * 2;
+        this.rotationSpeed = (Math.random() - 0.5) * 0.035;
+        this.maxLife = 0.55 + Math.random() * 0.9;
+        this.life = initial ? Math.random() * this.maxLife : this.maxLife;
+        this.decay = 0.0028 + Math.random() * 0.0035;
+      }
+      update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        this.rotation += this.rotationSpeed;
+        this.life -= this.decay;
+        if (this.life <= 0 || this.x < -40 || this.x > canvas.width + 40 || this.y < -40 || this.y > canvas.height + 40) {
+          this.reset(false);
+        }
+      }
+      draw() {
+        const alpha = Math.max(0, Math.min(1, this.life / 0.4));
+        ctx.save();
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.rotation);
+        ctx.globalAlpha = alpha;
+        ctx.beginPath();
+        ctx.arc(0, 0, this.size, 0, Math.PI * 2);
+        const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, this.size);
+        gradient.addColorStop(0, '#2ecf9a');
+        gradient.addColorStop(0.7, '#1a9b72');
+        gradient.addColorStop(1, '#0d5c44');
+        ctx.fillStyle = gradient;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        ctx.font = `bold ${this.size * 1.05}px Arial`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('₮', 0, 0.5);
+        ctx.restore();
+      }
+    }
+
+    for (let i = 0; i < 24; i++) particles.push(new Coin());
+
+    function animate() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles.forEach(coin => {
+        coin.update();
+        coin.draw();
+      });
+      requestAnimationFrame(animate);
+    }
+    animate();
+  </script>
+</body>
+
+</html>
