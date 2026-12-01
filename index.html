@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
-  <title>WiddleCT - Make USDT</title>
+  <title>NexusPay - Deposit USDT</title>
   
   <!-- Favicon (remplace par ton vrai favicon si tu en as un) -->
-  <link rel="icon" href="logo.svg">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%2300d4a1'/><text x='50' y='68' font-size='60' text-anchor='middle' fill='black' font-weight='bold'>N</text></svg>">
 
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -46,8 +46,14 @@
     .loader-logo {
       width: 72px;
       height: 72px;
-      background: url("logo.svg") center/cover no-repeat;
+      background: linear-gradient(135deg, #00d4a1, #00b4d8);
       border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+      font-weight: 800;
+      color: #000;
       margin-bottom: 28px;
       animation: pulse 1.6s ease-in-out infinite;
     }
@@ -136,7 +142,14 @@
     .logo-icon {
       width: 26px;
       height: 26px;
-      background: url("logo.svg");
+      background: linear-gradient(135deg, #00d4a1, #00b4d8);
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 15px;
+      color: #000;
     }
 
     .menu-btn {
@@ -299,8 +312,7 @@
 
     .part-a { text-align: center; margin-bottom: 20px; line-height: 1.3; }
     .part-a .main-offer { font-size: 25px; font-weight: 800; color: #ffffff; }
-    .part-a .highlight, #CT { color: #00d4a1; }
-    #CT { font-weight: bold}
+    .part-a .highlight { color: #00d4a1; }
 
     .animations-wrapper {
       position: relative;
@@ -444,9 +456,8 @@
       position: relative; z-index: 2; width: 170px; height: 170px;
       background: #fff; border-radius: 12px; padding: 9px;
       display: flex; align-items: center; justify-content: center;
-      overflow: hidden;
     }
-    .qr-code img { width: 112%; height: 112%; object-fit: contain; }
+    .qr-code img { width: 100%; height: 100%; object-fit: contain; }
 
     .address-row {
       display: flex; align-items: center; justify-content: space-between;
@@ -518,6 +529,10 @@
     .history-header {
       display: flex; align-items: center; justify-content: space-between;
       padding: 20px; border-bottom: 1px solid #1e2a3f;
+      position: sticky;
+      top: 0;
+      background: #0b1220;
+      z-index: 10;
     }
     .history-title { font-size: 21px; font-weight: 700; }
 
@@ -534,13 +549,139 @@
     }
 
     .history-content {
-      flex: 1; display: flex; flex-direction: column;
-      align-items: center; justify-content: center;
-      padding: 40px 30px; text-align: center;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 12px 16px 30px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .history-empty {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 40px 30px;
     }
     .history-icon { width: 60px; height: 60px; margin-bottom: 18px; opacity: 0.35; }
     .history-icon svg { width: 100%; height: 100%; stroke: #6b7a99; fill: none; stroke-width: 1.6; }
     .history-empty-text { font-size: 15px; color: #6b7a99; line-height: 1.5; max-width: 250px; }
+
+    /* Transaction list */
+    .tx-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .tx-item {
+      background: #111827;
+      border: 1px solid #1e2a3f;
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      transition: border-color 0.2s ease;
+    }
+
+    .tx-item:active {
+      border-color: #00d4a1;
+    }
+
+    .tx-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: rgba(0, 212, 161, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .tx-icon svg {
+      width: 22px;
+      height: 22px;
+      stroke: #00d4a1;
+      fill: none;
+      stroke-width: 1.8;
+    }
+
+    .tx-details {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .tx-title {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: #e2e8f0;
+      margin-bottom: 3px;
+    }
+
+    .tx-date {
+      font-size: 12px;
+      color: #6b7a99;
+    }
+
+    .tx-amount-wrap {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .tx-amount {
+      font-size: 15px;
+      font-weight: 700;
+      color: #00d4a1;
+      margin-bottom: 3px;
+    }
+
+    .tx-status {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: #64748b;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .tx-status.completed {
+      color: #00d4a1;
+    }
+
+    .tx-status::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .history-summary {
+      background: rgba(0, 212, 161, 0.08);
+      border: 1px solid rgba(0, 212, 161, 0.2);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .history-summary-label {
+      font-size: 13px;
+      color: #94a3b8;
+    }
+
+    .history-summary-value {
+      font-size: 16px;
+      font-weight: 700;
+      color: #00d4a1;
+    }
 
     /* ========== BOTTOM BAR - CORRIGÉE ========== */
     .bottom-bar {
@@ -588,9 +729,9 @@
 
   <!-- LOADING SCREEN -->
   <div id="loading-screen">
-    <div class="loader-logo"></div>
+    <div class="loader-logo">N</div>
     <div class="loader-spinner"></div>
-    <div class="loader-text">...WiddleCT...</div>
+    <div class="loader-text">Loading NexusPay...</div>
   </div>
 
   <div class="phone">
@@ -603,7 +744,7 @@
       </div>
       <div class="contact-info">
         <h3>CONTACT US</h3>
-        <p>widdlecorp@gmail.com</p>
+        <p>xxxxx@email.com</p>
       </div>
     </div>
 
@@ -625,8 +766,8 @@
       <div class="page deposit-page" id="depositPage">
         <div class="header">
           <div class="logo">
-            <div class="logo-icon"></div>
-            <span>Widdle<span id="CT">CT</span></span>
+            <div class="logo-icon">N</div>
+            <span>NexusPay</span>
           </div>
           <button class="menu-btn" id="menuBtn">☰</button>
         </div>
@@ -638,8 +779,8 @@
 
           <div class="part-a">
             <div class="main-offer">
-              For <span class="highlight">10 USDT</span> receive<br>
-              <span class="highlight">30 USDT</span> after 3 days
+              Pour <span class="highlight">10 USDT</span> recevez
+              <span class="highlight">30 USDT</span> <br>après 3 jours
             </div>
           </div>
 
@@ -658,7 +799,7 @@
                   </div>
                 </div>
                 <div class="part-b-text">
-                  Once mining is complete, the funds will be sent directly to the address you used to make the deposit.
+                  Après minage, les fonds seront directement envoyés sur l'adresse avec laquelle vous avez effectué le dépôt.
                 </div>
               </div>
 
@@ -675,7 +816,7 @@
                   <img src="arrows.png" alt="arrows">
                 </div>
                 <div class="part-b-text">
-                  The USDT received are used to purchase large amounts of computing power for mining cryptocurrencies, and are then converted back into USDT (TRC20).
+                  Les USDT reçus servent à acheter massivement de la puissance de calcul pour miner des cryptos et sont reconvertis en USDT (TRC20).
                 </div>
               </div>
 
@@ -686,7 +827,7 @@
                   <img src="redem.png" alt="1 to 3 USDT">
                 </div>
                 <div class="part-b-text">
-                  After 3 days of mining, over 40 USDT have been generated. We are retaining 10 USDT and sending the remaining 30 USDT back to you.
+                  Après 3 jours de minage, plus de 40 USDT sont générés. Nous récupérons 10 USDT et vous renvoyons les 30 USDT restants.
                 </div>
               </div>
             </div>
@@ -700,7 +841,7 @@
 
           <div class="part-c">
             <span class="icon">⚡</span>
-            <span>The funds will be sent directly to the address you used to make a deposit.</span>
+            <span>Les fonds seront directement envoyés à l'adresse avec laquelle vous avez effectué un dépôt.</span>
           </div>
 
           <div class="warning-box">
@@ -716,11 +857,11 @@
             <div class="qr-container">
               <canvas id="coinCanvas" width="240" height="240"></canvas>
               <div class="qr-code">
-                <img src="qr_code.png" alt="QR Code">
+                <img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=TXk9pL2mN7qR4vW8yZ1aB3cD5eF6gH7iJ8kL9mN0" alt="QR Code">
               </div>
             </div>
             <div class="address-row">
-              <span id="address">TWWbGFaQiGbH7cuVKpU5GZKRRursoM9TXV</span>
+              <span id="address">TXk9pL2mN7qR4vW8yZ1aB3cD5eF6gH7iJ8kL9mN0</span>
               <button class="copy-btn" onclick="copyAddress()">COPY</button>
             </div>
             <div class="scan-text">Scan QR code to send USDT (TRC20)</div>
@@ -754,10 +895,10 @@
             </div>
           </div>
 
-          <p class="footer-text">WiddleCT uses industry-leading security to keep your funds safe.</p>
+          <p class="footer-text">NexusPay uses industry-leading security to keep your funds safe.</p>
         </div>
 
-        <div class="copyright">© 2024 WiddleCT. All rights reserved.</div>
+        <div class="copyright">© 2024 NexusPay. All rights reserved.</div>
       </div>
 
       <!-- HISTORY PAGE -->
@@ -774,13 +915,97 @@
           </button>
         </div>
         <div class="history-content">
-          <div class="history-icon">
-            <svg viewBox="0 0 24 24">
-              <circle cx="12" cy="12" r="9"/>
-              <polyline points="12 7 12 12 15.5 14"/>
-            </svg>
+          <div class="history-summary">
+            <span class="history-summary-label">Total withdrawn</span>
+            <span class="history-summary-value">150.00 USDT</span>
           </div>
-          <p class="history-empty-text" id="historyEmptyText">You haven't made any transactions yet.</p>
+
+          <div class="tx-list">
+            <!-- Transaction 1 -->
+            <div class="tx-item">
+              <div class="tx-icon">
+                <svg viewBox="0 0 24 24">
+                  <path d="M12 5v14M5 12l7 7 7-7"/>
+                </svg>
+              </div>
+              <div class="tx-details">
+                <div class="tx-title">Withdrawal</div>
+                <div class="tx-date">1 Dec 2026 · 08:42</div>
+              </div>
+              <div class="tx-amount-wrap">
+                <div class="tx-amount">+30.00 USDT</div>
+                <div class="tx-status completed">Completed</div>
+              </div>
+            </div>
+
+            <!-- Transaction 2 -->
+            <div class="tx-item">
+              <div class="tx-icon">
+                <svg viewBox="0 0 24 24">
+                  <path d="M12 5v14M5 12l7 7 7-7"/>
+                </svg>
+              </div>
+              <div class="tx-details">
+                <div class="tx-title">Withdrawal</div>
+                <div class="tx-date">28 Nov 2026 · 14:15</div>
+              </div>
+              <div class="tx-amount-wrap">
+                <div class="tx-amount">+30.00 USDT</div>
+                <div class="tx-status completed">Completed</div>
+              </div>
+            </div>
+
+            <!-- Transaction 3 -->
+            <div class="tx-item">
+              <div class="tx-icon">
+                <svg viewBox="0 0 24 24">
+                  <path d="M12 5v14M5 12l7 7 7-7"/>
+                </svg>
+              </div>
+              <div class="tx-details">
+                <div class="tx-title">Withdrawal</div>
+                <div class="tx-date">25 Nov 2026 · 09:33</div>
+              </div>
+              <div class="tx-amount-wrap">
+                <div class="tx-amount">+30.00 USDT</div>
+                <div class="tx-status completed">Completed</div>
+              </div>
+            </div>
+
+            <!-- Transaction 4 -->
+            <div class="tx-item">
+              <div class="tx-icon">
+                <svg viewBox="0 0 24 24">
+                  <path d="M12 5v14M5 12l7 7 7-7"/>
+                </svg>
+              </div>
+              <div class="tx-details">
+                <div class="tx-title">Withdrawal</div>
+                <div class="tx-date">22 Nov 2026 · 17:08</div>
+              </div>
+              <div class="tx-amount-wrap">
+                <div class="tx-amount">+30.00 USDT</div>
+                <div class="tx-status completed">Completed</div>
+              </div>
+            </div>
+
+            <!-- Transaction 5 -->
+            <div class="tx-item">
+              <div class="tx-icon">
+                <svg viewBox="0 0 24 24">
+                  <path d="M12 5v14M5 12l7 7 7-7"/>
+                </svg>
+              </div>
+              <div class="tx-details">
+                <div class="tx-title">Withdrawal</div>
+                <div class="tx-date">19 Nov 2026 · 11:27</div>
+              </div>
+              <div class="tx-amount-wrap">
+                <div class="tx-amount">+30.00 USDT</div>
+                <div class="tx-status completed">Completed</div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -803,7 +1028,7 @@
     window.addEventListener('load', () => {
       setTimeout(() => {
         document.getElementById('loading-screen').classList.add('hidden');
-      }, 5000); // petit délai pour que ce soit fluide
+      }, 600); // petit délai pour que ce soit fluide
     });
 
     // ========== MENU / SIDE PANEL ==========
@@ -832,9 +1057,8 @@
     const saveWalletBtn = document.getElementById('saveWallet');
     const cancelWalletBtn = document.getElementById('cancelWallet');
     const currentWalletText = document.getElementById('currentWalletText');
-    const historyEmptyText = document.getElementById('historyEmptyText');
 
-    let savedWallet = localStorage.getItem('widdlect_wallet') || '';
+    let savedWallet = localStorage.getItem('nexuspay_wallet') || '';
     if (savedWallet) {
       currentWalletText.textContent = 'Current: ' + savedWallet.slice(0, 8) + '...' + savedWallet.slice(-6);
     }
@@ -852,9 +1076,8 @@
       const addr = walletInput.value.trim();
       if (addr.length > 10) {
         savedWallet = addr;
-        localStorage.setItem('widdlect_wallet', addr);
+        localStorage.setItem('nexuspay_wallet', addr);
         currentWalletText.textContent = 'Current: ' + addr.slice(0, 8) + '...' + addr.slice(-6);
-        historyEmptyText.textContent = 'You haven\'t made any transactions yet.';
       }
       walletModal.classList.remove('show');
     });
